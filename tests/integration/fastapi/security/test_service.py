@@ -1,0 +1,58 @@
+from typing import Annotated
+
+import httpx
+import pytest
+from dishka import Provider, Scope, make_async_container
+
+from papilio_api.errors import ForbiddenError
+from papilio_api.fastapi import Controller, Depends, FastAPI, error_handlers, get
+from papilio_api.fastapi.dependencies.dishka import authenticate, authorize, setup_dishka
+from papilio_api.permissions import Perm
+
+
+class Tokens:
+    def verify(self, token: str) -> str | None:
+        return None if token == "invalid" else token
+
+
+class Denied(Exception):
+    code = "denied"
+
+
+class Policy:
+    async def authorize(self, user: str, key: str, mask: int) -> None:
+        if (user, key, mask) != ("reader", "reports", 1):
+            raise Denied()
+
+
+@pytest.mark.anyio
+async def test_service_dependencies_are_opt_in() -> None:
+    provider = Provider(scope=Scope.REQUEST)
+    provider.provide(Tokens)
+    provider.provide(Policy)
+    container = make_async_container(provider)
+    current = authenticate(Tokens)
+    require = authorize(current, Policy)
+
+    class Reports(Controller):
+        @get("/public")
+        async def public(self) -> str:
+            return "public"
+
+        @get("/reports", dependencies=[require("reports", Perm.read)])
+        async def read(self, user: Annotated[str, Depends(current)]) -> str:
+            return user
+
+    app = FastAPI(
+        controllers=[Reports], exception_handlers=error_handlers({Denied: ForbiddenError})
+    )
+    setup_dishka(container, app)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        assert (await client.get("/public")).status_code == 200
+        assert (await client.get("/reports")).status_code == 401
+        for token, status in [("reader", 200), ("invalid", 401), ("guest", 403)]:
+            response = await client.get("/reports", headers={"Authorization": f"Bearer {token}"})
+            assert response.status_code == status
+    await container.close()
