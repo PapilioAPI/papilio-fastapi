@@ -10,6 +10,7 @@ from starlette.middleware import Middleware
 from starlette.routing import BaseRoute
 from starlette.types import Lifespan
 
+from ...errors import ErrorHandlers, FailureStatus
 from .._native import APIRoute, APIRouter, Dependency, ExceptionHandlers, NativeFastAPI, Response
 
 _App = TypeVar("_App", bound=NativeFastAPI)
@@ -53,6 +54,11 @@ class RouteOptions(_RouteOptions, total=False):
     route_class_override: type[APIRoute] | None
     generate_unique_id_function: Callable[[APIRoute], str] | DefaultPlaceholder
     strict_content_type: bool | DefaultPlaceholder
+
+
+class ControllerOptions(RouteOptions, total=False):
+    error_handlers: ErrorHandlers
+    failures: Sequence[FailureStatus]
 
 
 class QueryOptions(_RouteOptions, total=False):

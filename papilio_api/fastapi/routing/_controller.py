@@ -4,7 +4,11 @@ from collections.abc import Callable, Sequence
 from enum import Enum
 from typing import TYPE_CHECKING, ClassVar
 
-from .._native import APIRoute, Dependency
+from ...errors import ErrorHandlers, FailureStatus
+from ...errors._mapping import mappings, statuses
+from ...responses import Failure
+from .._native import APIRoute, Dependency, Depends
+from ..errors._mapping import translate
 from ._declarations import declared_routes
 from ._router import Router
 
@@ -15,6 +19,8 @@ if TYPE_CHECKING:
 class Controller:
     """Group decorated routes under a common path and router configuration."""
 
+    error_handlers: ClassVar[ErrorHandlers] = {}
+    failures: ClassVar[Sequence[FailureStatus]] = ()
     path: ClassVar[str] = ""
     tags: ClassVar[Sequence[str | Enum]] = ()
     dependencies: ClassVar[Sequence[Dependency]] = ()
@@ -34,7 +40,6 @@ def controller_router(
         prefix=controller.path,
         limits=controller.limits,
         tags=tags,
-        dependencies=controller.dependencies,
         deprecated=controller.deprecated,
         route_class=controller.route_class if route_class is None else route_class,
     )
@@ -50,6 +55,24 @@ def controller_router(
         endpoint: Callable[..., object] = getattr(controller, name)
         for route in declared:
             methods = list(route.methods)
-            router.add_api_route(route.path, endpoint, methods=methods, **route.options)
+            options = route.options.copy()
+            local = options.pop("error_handlers", {})
+            handlers = mappings(controller.error_handlers, local)
+            failures = (*controller.failures, *options.pop("failures", ()))
+            codes = statuses(handlers, failures)
+            if codes:
+                responses = dict(options.get("responses") or {})
+                for code in sorted(codes):
+                    if str(code) not in responses:
+                        responses.setdefault(code, {"model": Failure})
+                options["responses"] = responses
+            dependencies = list(controller.dependencies)
+            if handlers:
+                translator = translate(handlers)
+                dependency = Depends(translator)
+                dependencies.insert(0, dependency)
+            dependencies.extend(options.get("dependencies") or ())
+            options["dependencies"] = dependencies
+            router.add_api_route(route.path, endpoint, methods=methods, **options)
 
     return router

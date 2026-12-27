@@ -8,6 +8,7 @@ from papilio_api.errors import HTTPError
 from papilio_api.errors._envelope import native_failure
 from papilio_api.responses import Failure
 
+from ...errors._mapping import Converter, ErrorHandlers, convert, mappings
 from .._native import ExceptionHandlers, Request, RequestValidationError, Response
 from ._validation import invalid_request
 
@@ -48,11 +49,20 @@ async def _handle_unexpected(_request: Request, _error: Exception) -> Response:
     return _response(body, 500)
 
 
-def error_handlers() -> ExceptionHandlers:
+def _mapped(converter: Converter):
+    async def respond(_request: Request, exc: Exception) -> Response:
+        error = convert(converter, exc)
+        return error_response(error)
+
+    return respond
+
+
+def error_handlers(handlers: ErrorHandlers | None = None) -> ExceptionHandlers:
     """Render application, validation and native HTTP failures in the JSON envelope."""
     return {
         HTTPError: handle_error,
         NativeHTTPException: _handle_http,
         RequestValidationError: _handle_validation,
         Exception: _handle_unexpected,
+        **{key: _mapped(value) for key, value in mappings(handlers or {}).items()},
     }
