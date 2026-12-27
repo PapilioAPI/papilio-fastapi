@@ -7,7 +7,7 @@ from dishka import Provider, Scope, make_async_container
 from papilio_api.errors import ForbiddenError
 from papilio_api.fastapi import Controller, Depends, FastAPI, error_handlers, get
 from papilio_api.fastapi.dependencies.dishka import authenticate, authorize, setup_dishka
-from papilio_api.permissions import Perm
+from papilio_api.permissions import Authorizer, Perm, Verifier
 
 
 class Tokens:
@@ -59,15 +59,22 @@ async def test_service_dependencies_are_opt_in() -> None:
 
 
 @pytest.mark.anyio
-async def test_store_resolves_current_request_services() -> None:
+@pytest.mark.parametrize("defaults", [True, False])
+async def test_store_resolves_current_request_services(defaults: bool) -> None:
     from papilio_api.fastapi.dependencies.dishka import DishkaAuthStore
 
     provider = Provider(scope=Scope.REQUEST)
     provider.provide(Tokens)
     provider.provide(Policy)
     store = DishkaAuthStore()
-    store.bearer(Tokens)
-    store.permission(Perm, Policy)
+    if defaults:
+        provider.alias(Tokens, provides=Verifier)
+        provider.alias(Policy, provides=Authorizer)
+        store.bearer()
+        store.permission(Perm)
+    else:
+        store.bearer(Tokens)
+        store.permission(Perm, Policy)
 
     class Reports(Controller):
         scope = "reports"
