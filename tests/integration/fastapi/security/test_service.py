@@ -56,3 +56,34 @@ async def test_service_dependencies_are_opt_in() -> None:
             response = await client.get("/reports", headers={"Authorization": f"Bearer {token}"})
             assert response.status_code == status
     await container.close()
+
+
+@pytest.mark.anyio
+async def test_store_resolves_current_request_services() -> None:
+    from papilio_api.fastapi.dependencies.dishka import DishkaAuthStore
+
+    provider = Provider(scope=Scope.REQUEST)
+    provider.provide(Tokens)
+    provider.provide(Policy)
+    store = DishkaAuthStore()
+    store.bearer(Tokens)
+    store.permission(Perm, Policy)
+
+    class Reports(Controller):
+        scope = "reports"
+        error_handlers = {Denied: ForbiddenError}
+
+        @get("/reports", perms=Perm.read)
+        async def read(self) -> str:
+            return "ok"
+
+    app = FastAPI(auth_store=store, controllers=[Reports], exception_handlers=error_handlers())
+    async with make_async_container(provider) as container:
+        setup_dishka(container, app)
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            for token, status in [("reader", 200), ("invalid", 401), ("guest", 403)]:
+                response = await client.get(
+                    "/reports", headers={"Authorization": f"Bearer {token}"}
+                )
+                assert response.status_code == status

@@ -57,6 +57,9 @@ class RouteOptions(_RouteOptions, total=False):
 
 
 class ControllerOptions(RouteOptions, total=False):
+    auth: bool
+    scope: str
+    perms: object
     error_handlers: ErrorHandlers
     failures: Sequence[FailureStatus]
 

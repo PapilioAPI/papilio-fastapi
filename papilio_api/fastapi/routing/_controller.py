@@ -1,13 +1,14 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from enum import Enum
 from typing import TYPE_CHECKING, ClassVar
 
+from ...auth import AuthStore, protection
 from ...errors import ErrorHandlers, FailureStatus
 from ...errors._mapping import mappings, statuses
 from ...responses import Failure
-from .._native import APIRoute, Dependency, Depends
+from .._native import APIRoute, Dependency, Depends, Request
 from ..errors._mapping import translate
 from ._declarations import declared_routes
 from ._router import Router
@@ -19,6 +20,10 @@ if TYPE_CHECKING:
 class Controller:
     """Group decorated routes under a common path and router configuration."""
 
+    auth_store: ClassVar[AuthStore | None] = None
+    auth: ClassVar[bool] = False
+    scope: ClassVar[str] = ""
+    perms: ClassVar[object] = None
     error_handlers: ClassVar[ErrorHandlers] = {}
     failures: ClassVar[Sequence[FailureStatus]] = ()
     path: ClassVar[str] = ""
@@ -29,9 +34,17 @@ class Controller:
     limits: ClassVar[Sequence[Limit]] = ()
 
 
+def _guard(verify: Callable[..., Awaitable[object]]) -> Dependency:
+    async def guard(request: Request) -> None:
+        request.state.identity = await verify(request)
+
+    return Depends(guard)
+
+
 def controller_router(
     controller_type: type[Controller],
     *,
+    auth_store: AuthStore | None = None,
     route_class: type[APIRoute] | None = None,
 ) -> Router:
     controller = controller_type()
@@ -67,6 +80,18 @@ def controller_router(
                         responses.setdefault(code, {"model": Failure})
                 options["responses"] = responses
             dependencies = list(controller.dependencies)
+            auth = options.pop("auth", False)
+            scope = options.pop("scope", controller.scope)
+            perms = options.pop("perms", None)
+            verify = protection(
+                controller.auth_store or auth_store,
+                controller.auth or auth,
+                (controller.scope, controller.perms),
+                (scope, perms),
+            )
+            if verify:
+                guard = _guard(verify)
+                dependencies.insert(0, guard)
             if handlers:
                 translator = translate(handlers)
                 dependency = Depends(translator)
