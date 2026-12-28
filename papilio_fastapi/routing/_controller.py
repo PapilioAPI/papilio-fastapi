@@ -1,0 +1,104 @@
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable, Sequence
+from enum import Enum
+from typing import TYPE_CHECKING, ClassVar
+
+from papilio_http.auth import AuthStore, protection
+from papilio_http.errors import ErrorHandlers, FailureStatus
+from papilio_http.errors.mapping import mappings, statuses
+from papilio_http.responses import Failure
+
+from .._native import APIRoute, Dependency, Depends, Request
+from ..errors._mapping import translate
+from ._declarations import declared_routes
+from ._router import Router
+
+if TYPE_CHECKING:
+    from papilio_http.ratelimit.limits import Limit
+
+
+class Controller:
+    """Group decorated routes under a common path and router configuration."""
+
+    auth_store: ClassVar[AuthStore | None] = None
+    auth: ClassVar[bool] = False
+    scope: ClassVar[str] = ""
+    perms: ClassVar[object] = None
+    error_handlers: ClassVar[ErrorHandlers] = {}
+    failures: ClassVar[Sequence[FailureStatus]] = ()
+    path: ClassVar[str] = ""
+    tags: ClassVar[Sequence[str | Enum]] = ()
+    dependencies: ClassVar[Sequence[Dependency]] = ()
+    deprecated: ClassVar[bool | None] = None
+    route_class: ClassVar[type[APIRoute]] = APIRoute
+    limits: ClassVar[Sequence[Limit]] = ()
+
+
+def _guard(verify: Callable[..., Awaitable[object]]) -> Dependency:
+    async def guard(request: Request) -> None:
+        request.state.identity = await verify(request)
+
+    return Depends(guard)
+
+
+def controller_router(
+    controller_type: type[Controller],
+    *,
+    auth_store: AuthStore | None = None,
+    route_class: type[APIRoute] | None = None,
+) -> Router:
+    controller = controller_type()
+    tags = list(controller.tags)
+    router = Router(
+        prefix=controller.path,
+        limits=controller.limits,
+        tags=tags,
+        deprecated=controller.deprecated,
+        route_class=controller.route_class if route_class is None else route_class,
+    )
+    members: dict[str, object] = {}
+    for base in reversed(controller_type.__mro__):
+        attributes = vars(base)
+        members.update(attributes)
+
+    for name, member in members.items():
+        declared = declared_routes(member)
+        if not declared:
+            continue
+        endpoint: Callable[..., object] = getattr(controller, name)
+        for route in declared:
+            methods = list(route.methods)
+            options = route.options.copy()
+            local = options.pop("error_handlers", {})
+            handlers = mappings(controller.error_handlers, local)
+            failures = (*controller.failures, *options.pop("failures", ()))
+            codes = statuses(handlers, failures)
+            if codes:
+                responses = dict(options.get("responses") or {})
+                for code in sorted(codes):
+                    if str(code) not in responses:
+                        responses.setdefault(code, {"model": Failure})
+                options["responses"] = responses
+            dependencies = list(controller.dependencies)
+            auth = options.pop("auth", False)
+            scope = options.pop("scope", controller.scope)
+            perms = options.pop("perms", None)
+            verify = protection(
+                controller.auth_store or auth_store,
+                controller.auth or auth,
+                (controller.scope, controller.perms),
+                (scope, perms),
+            )
+            if verify:
+                guard = _guard(verify)
+                dependencies.insert(0, guard)
+            if handlers:
+                translator = translate(handlers)
+                dependency = Depends(translator)
+                dependencies.insert(0, dependency)
+            dependencies.extend(options.get("dependencies") or ())
+            options["dependencies"] = dependencies
+            router.add_api_route(route.path, endpoint, methods=methods, **options)
+
+    return router
