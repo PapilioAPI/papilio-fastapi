@@ -1,23 +1,23 @@
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-    <img src="assets/banner-light.svg" width="540" alt="Papilio FastAPI">
+    <img src="assets/banner-light.svg" width="1120" alt="Papilio FastAPI">
   </picture>
   <h1>Papilio FastAPI</h1>
 </div>
 
 [فارسی](README.fa.md) · [Guides](docs/README.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE)
 
-Group FastAPI routes in controllers, publish response schemas and apply error handlers, permissions and limits at the appropriate scope.
+Group FastAPI routes in controllers, publish response schemas and map application errors to HTTP responses. Configure permissions and rate limits on the routes that need them.
 
-Group endpoints in controllers. Configure error conversion, response descriptions and permissions where they apply. Install only the integrations used by your routes.
+Import `AuthStore`, `Perm`, `Verifier` and `Authorizer` from [`papilio_http.auth`](https://github.com/PapilioAPI/papilio-http/blob/main/docs/auth.md). Your application supplies the identity and access rules.
 
-## Install from source
+## Install from a checkout
 
-Development build • Python >=3.11. Run in a virtual environment from the repository root.
+Python >=3.11 · Run from the repository root in a virtual environment.
 
 ```sh
-python -m pip install "papilio-auth @ git+https://github.com/PapilioAPI/papilio-auth.git@main" "papilio-http @ git+https://github.com/PapilioAPI/papilio-http.git@main" .
+python -m pip install "papilio-http @ git+https://github.com/PapilioAPI/papilio-http.git@main" .
 ```
 
 Git installs the related packages from their main branches. Pin each reference to a commit for reproducible builds.
@@ -46,7 +46,11 @@ app = FastAPI(controllers=[Books])
 Example installation
 
 ```sh
-python -m pip install "papilio-auth @ git+https://github.com/PapilioAPI/papilio-auth.git@main" "papilio-http @ git+https://github.com/PapilioAPI/papilio-http.git@main" ".[dishka]"
+python -m pip install "papilio-http @ git+https://github.com/PapilioAPI/papilio-http.git@main" ".[dishka]"
 ```
+
+## Related packages
+
+[`papilio-http`](https://github.com/PapilioAPI/papilio-http) · [`papilio-litestar`](https://github.com/PapilioAPI/papilio-litestar) · [All Papilio packages](https://github.com/PapilioAPI/papilio#explore-the-ecosystem)
 
 [Usage and configuration](docs/README.md) · [GitHub Issues](https://github.com/PapilioAPI/papilio-fastapi/issues)

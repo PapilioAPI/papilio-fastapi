@@ -1,23 +1,23 @@
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-    <img src="assets/banner-light.svg" width="540" alt="Papilio FastAPI">
+    <img src="assets/banner-light.svg" width="1120" alt="Papilio FastAPI">
   </picture>
   <h1>Papilio FastAPI</h1>
 </div>
 
 [English](README.md) · [راهنما](docs/README.md) · [معماری](ARCHITECTURE.md) · [مشارکت](CONTRIBUTING.md) · [امنیت](SECURITY.md) · [MIT](LICENSE)
 
-ساخت کنترلرهای FastAPI، مستندسازی پاسخ‌ها، تبدیل خطا و اعمال دسترسی و محدودیت درخواست.
+مسیرهای FastAPI را در کنترلرها گروه‌بندی کنید، ساختار پاسخ‌ها را در OpenAPI نشان دهید و خطاهای برنامه را به پاسخ HTTP تبدیل کنید. مجوز و محدودیت درخواست را روی مسیرهای موردنظر تنظیم کنید.
 
-مسیرها را در کنترلر گروه‌بندی کنید. تبدیل خطا، مستندات پاسخ و مجوز را در محدودهٔ لازم تنظیم کنید.
+کلاس‌های `AuthStore`، `Perm`، `Verifier` و `Authorizer` را از [`papilio_http.auth`](https://github.com/PapilioAPI/papilio-http/blob/main/docs/auth.md) بگیرید. برنامهٔ شما هویت و قواعد دسترسی را تعیین می‌کند.
 
-## نصب از سورس
+## نصب از کد محلی
 
-نسخهٔ توسعه • پایتون >=3.11. در محیط مجازی و از ریشهٔ مخزن اجرا کنید.
+پایتون >=3.11 · دستور را از ریشهٔ مخزن در یک محیط مجازی اجرا کنید.
 
 ```sh
-python -m pip install "papilio-auth @ git+https://github.com/PapilioAPI/papilio-auth.git@main" "papilio-http @ git+https://github.com/PapilioAPI/papilio-http.git@main" .
+python -m pip install "papilio-http @ git+https://github.com/PapilioAPI/papilio-http.git@main" .
 ```
 
 وابستگی‌های خانواده از شاخهٔ اصلی دریافت می‌شوند. برای نصب تکرارپذیر، شناسهٔ کامیت را جایگزین `main` کنید.
@@ -46,7 +46,11 @@ app = FastAPI(controllers=[Books])
 نمونهٔ نصب
 
 ```sh
-python -m pip install "papilio-auth @ git+https://github.com/PapilioAPI/papilio-auth.git@main" "papilio-http @ git+https://github.com/PapilioAPI/papilio-http.git@main" ".[dishka]"
+python -m pip install "papilio-http @ git+https://github.com/PapilioAPI/papilio-http.git@main" ".[dishka]"
 ```
+
+## بسته‌های مرتبط
+
+[`papilio-http`](https://github.com/PapilioAPI/papilio-http) · [`papilio-litestar`](https://github.com/PapilioAPI/papilio-litestar) · [همهٔ بسته‌های Papilio](https://github.com/PapilioAPI/papilio/blob/main/README.fa.md#ابزارهای-اکوسیستم)
 
 [راهنمای استفاده و تنظیمات](docs/README.md) · [GitHub Issues](https://github.com/PapilioAPI/papilio-fastapi/issues)
