@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "papilio-fastapi"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Controllers, responses, error handling and request policies for FastAPI"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = ["fastapi>=0.165.2,<1", "papilio-http[pydantic]==0.1.0.dev0"]
+dependencies = ["fastapi>=0.165.2,<1", "papilio-http[pydantic]==0.1.0"]
 classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -29,15 +29,15 @@ papilio-fastapi = "papilio_fastapi._cli.fastapi:main"
 
 [project.optional-dependencies]
 dishka = ["dishka>=1.10.1,<2"]
-cursor = ["papilio-http[cursor]==0.1.0.dev0"]
-rate-limit = ["papilio-http[rate-limit]==0.1.0.dev0"]
-rate-limit-redis = ["papilio-http[rate-limit-redis]==0.1.0.dev0"]
-search = ["papilio-http[search]==0.1.0.dev0"]
-files = ["papilio-http[files]==0.1.0.dev0"]
-cli = ["fastapi-cli>=0.0.34,<0.1", "papilio-cli==0.1.0.dev0"]
+cursor = ["papilio-http[cursor]==0.1.0"]
+rate-limit = ["papilio-http[rate-limit]==0.1.0"]
+rate-limit-redis = ["papilio-http[rate-limit-redis]==0.1.0"]
+search = ["papilio-http[search]==0.1.0"]
+files = ["papilio-http[files]==0.1.0"]
+cli = ["fastapi-cli>=0.0.34,<0.1", "papilio-cli==0.1.0"]
 
 [dependency-groups]
-test = ["papilio-fastapi[files,cli,cursor,dishka,rate-limit-redis,search]", "pytest>=9,<10", "httpx>=0.29,<1", "anyio>=4,<5"]
+test = ["msgspec", "papilio-fastapi[files,cli,cursor,dishka,rate-limit-redis,search]", "pytest>=9,<10", "httpx>=0.29,<1", "anyio>=4,<5"]
 dev = ["ruff>=0.15,<1", "pyright>=1.1.390,<2"]
 
 [tool.hatch.build.targets.wheel]
