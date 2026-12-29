@@ -16,7 +16,6 @@ The package groups its public code under `conditional`, `errors`, `files`, `inpu
 
 ```mermaid
 graph LR
-    papilio-fastapi --> papilio-auth
     papilio-fastapi --> papilio-http
     papilio-fastapi -. optional .-> papilio-cli
 ```

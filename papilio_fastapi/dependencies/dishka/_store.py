@@ -1,6 +1,5 @@
 from dishka import AsyncContainer
-from papilio_auth import Authorizer, Verifier
-from papilio_http.auth import AuthStore
+from papilio_http.auth import Authorizer, AuthStore, Verifier
 
 from ..._native import Request
 from ...security import HTTPBearer

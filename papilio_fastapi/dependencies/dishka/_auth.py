@@ -2,7 +2,7 @@ from collections.abc import Awaitable, Callable
 from typing import Annotated, TypeVar
 
 from dishka import AsyncContainer
-from papilio_auth import Authorizer, Verifier, require_mask
+from papilio_http.auth import Authorizer, Verifier, require_mask
 from papilio_http.errors import UnauthorizedError
 
 from ..._native import Dependency, Depends

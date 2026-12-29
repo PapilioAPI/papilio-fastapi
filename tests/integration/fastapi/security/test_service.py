@@ -3,7 +3,7 @@ from typing import Annotated
 import httpx
 import pytest
 from dishka import Provider, Scope, make_async_container
-from papilio_auth import Authorizer, Perm, Verifier
+from papilio_http.auth import Authorizer, Perm, Verifier
 from papilio_http.errors import ForbiddenError
 
 from papilio_fastapi import Controller, Depends, FastAPI, error_handlers, get

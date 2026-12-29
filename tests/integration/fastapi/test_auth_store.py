@@ -3,8 +3,7 @@ from enum import Enum
 import pytest
 from fastapi import Request
 from httpx import ASGITransport, AsyncClient
-from papilio_auth import Perm
-from papilio_http.auth import AuthStore
+from papilio_http.auth import AuthStore, Perm
 
 from papilio_fastapi import Controller, FastAPI, error_handlers, get
 
